@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>گزارش پروژه‌ی واژه‌یاب</title>
+<style>
+  @page {
+    size: A4;
+    margin: 11mm 12mm 10mm 12mm;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    color: #1f2937;
+    font-family: "Vazirmatn", "Segoe UI", Tahoma, "Iranian Sans", sans-serif;
+    direction: rtl;
+    font-size: 8.3pt;
+    line-height: 1.46;
+  }
+  .page {
+    position: relative;
+    min-height: 272mm;
+    page-break-after: always;
+    break-after: page;
+    padding-bottom: 9mm;
+  }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  .page-footer {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    left: 0;
+    border-top: 1px solid #cbd5e1;
+    padding-top: 2mm;
+    color: #64748b;
+    font-size: 8pt;
+    display: flex;
+    justify-content: space-between;
+  }
+  h1 {
+    font-size: 19pt;
+    line-height: 1.35;
+    margin: 0 0 3mm 0;
+    color: #0f172a;
+    letter-spacing: -0.3px;
+  }
+  .subtitle {
+    color: #0e7490;
+    font-size: 12pt;
+    font-weight: 600;
+    margin-bottom: 5mm;
+  }
+  h2 {
+    font-size: 12.6pt;
+    margin: 4mm 0 2mm 0;
+    padding-bottom: 1.2mm;
+    border-bottom: 2px solid #0e7490;
+    color: #0f172a;
+  }
+  h3 {
+    font-size: 10.1pt;
+    margin: 3mm 0 1.2mm 0;
+    color: #155e75;
+  }
+  p { margin: 0 0 1.5mm 0; text-align: justify; }
+  ul, ol { margin: 0 0 1.5mm 0; padding-right: 5mm; }
+  li { margin-bottom: 0.45mm; }
+  .muted { color: #64748b; }
+  .small { font-size: 8.4pt; }
+  .tiny { font-size: 7.8pt; }
+  .title-box {
+    border: 1px solid #bae6fd;
+    background: linear-gradient(135deg, #ecfeff 0%, #f0f9ff 55%, #ffffff 100%);
+    border-radius: 4mm;
+    padding: 7mm 8mm 6mm 8mm;
+    margin-bottom: 5mm;
+  }
+  .meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2mm 8mm;
+    font-size: 9.2pt;
+    margin: 5mm 0 2mm 0;
+  }
+  .meta div { border-bottom: 1px dotted #cbd5e1; padding-bottom: 1mm; }
+  .badge {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #075985;
+    border: 1px solid #bae6fd;
+    border-radius: 999px;
+    padding: 0.4mm 2.5mm;
+    font-size: 8pt;
+    margin: 0 0 1mm 1mm;
+  }
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5mm;
+  }
+  .three-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 4mm;
+  }
+  .card {
+    border: 1px solid #e2e8f0;
+    border-radius: 2.5mm;
+    padding: 2.4mm 3mm;
+    background: #ffffff;
+  }
+  .card h4 {
+    margin: 0 0 1.2mm 0;
+    font-size: 9.8pt;
+    color: #0e7490;
+  }
+  .card p, .card ul { margin-bottom: 0; }
+  code, pre, .mono {
+    direction: ltr;
+    text-align: left;
+    unicode-bidi: embed;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 7.2pt;
+  }
+  code {
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 1mm;
+    padding: 0.2mm 1mm;
+    color: #0f172a;
+  }
+  pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    border-radius: 2mm;
+    padding: 2.4mm 3mm;
+    margin: 1.5mm 0 2mm 0;
+    line-height: 1.45;
+    overflow: visible;
+    white-space: pre-wrap;
+  }
+  pre .comment { color: #94a3b8; }
+  pre .accent { color: #67e8f9; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.3mm 0 2mm 0;
+    font-size: 7.3pt;
+    line-height: 1.36;
+  }
+  th, td {
+    border: 1px solid #cbd5e1;
+    padding: 1mm 1.3mm;
+    vertical-align: top;
+  }
+  th {
+    background: #e0f2fe;
+    color: #0c4a6e;
+    font-weight: 700;
+    text-align: center;
+  }
+  td.num, th.num { text-align: center; direction: ltr; unicode-bidi: embed; }
+  .callout {
+    border-right: 4px solid #0e7490;
+    background: #f0fdfa;
+    padding: 2mm 2.7mm;
+    border-radius: 1.5mm;
+    margin: 2mm 0;
+    font-size: 8.2pt;
+  }
+  .warn {
+    border-right-color: #d97706;
+    background: #fffbeb;
+  }
+  .diagram {
+    background: #f8fafc;
+    color: #0f172a;
+    border: 1px solid #e2e8f0;
+    border-radius: 2mm;
+    padding: 3mm;
+    line-height: 1.55;
+    font-size: 8.4pt;
+  }
+  .chart { width: 100%; height: 42mm; margin: 1.5mm 0 1mm 0; }
+  .chart text { font-family: "Segoe UI", Tahoma, sans-serif; font-size: 7.2pt; fill: #334155; }
+  .legend { font-size: 7.8pt; color: #475569; }
+  .kpi {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2.5mm;
+    margin: 3mm 0;
+  }
+  .kpi div {
+    border: 1px solid #bae6fd;
+    background: #f0f9ff;
+    border-radius: 2mm;
+    padding: 2mm;
+    text-align: center;
+  }
+  .kpi strong { display: block; font-size: 13pt; color: #0e7490; }
+  .kpi span { font-size: 7.8pt; color: #475569; }
+  .checklist { list-style: none; padding-right: 0; }
+  .checklist li::before { content: "✓"; color: #059669; font-weight: bold; margin-left: 1.5mm; }
+  .page-num { font-family: "Segoe UI", Tahoma, sans-serif; }
+  @media screen {
+    body { background: #e2e8f0; padding: 6mm 0; }
+    .page {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto 6mm auto;
+      padding: 14mm 13mm 12mm 13mm;
+      background: #ffffff;
+      box-shadow: 0 2mm 10mm rgba(15, 23, 42, 0.18);
+    }
+    .page-footer { right: 13mm; left: 13mm; bottom: 6mm; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= PAGE 1 ================= -->
+<section class="page">
+  <div class="title-box">
+    <div class="subtitle">پروژه‌ی ۵ — درس ساختمان داده‌ها و الگوریتم‌ها</div>
+    <h1>واژه‌یاب: تکمیل خودکار و پیشنهاد املایی فارسی با درخت پیشوندی</h1>
+    <p class="muted" style="margin-bottom:0">
+      یک موتور واژه‌یاب آموزشی، پیاده‌سازی‌شده از صفر با Python 3.10+ و بدون هیچ کتابخانه‌ی بیرونی.
+    </p>
+    <div class="meta">
+      <div>دانشجو: <span class="muted">……………………………………</span></div>
+      <div>شماره‌ی دانشجویی: <span class="muted">……………………</span></div>
+      <div>استاد: حامد تبریزی‌چی</div>
+      <div>نیم‌سال: <span class="muted">……………………</span></div>
+    </div>
+  </div>
+
+  <h2>چکیده</h2>
+  <p>
+    در این پروژه یک موتور تکمیل خودکار و پیشنهاد املایی برای زبان فارسی طراحی و پیاده‌سازی شده است.
+    ساختار داده‌ی اصلی، یک <strong>درخت پیشوندی (Trie)</strong> است که فرزندان هر گره در یک
+    <strong>لیست پیوندی یک‌طرفه‌ی مرتب بر اساس نقطه‌ی کد یونیکد</strong> نگه داشته می‌شوند؛ بنابراین
+    پروژه به هیچ جدول درهم‌سازی آماده‌ای وابسته نیست. هر گره‌ی پایانی بسامد واژه را ذخیره می‌کند و
+    هر گره تعداد واژه‌های زیردرخت خود را نگه می‌دارد تا شمارش پیشوند در زمان خطی انجام شود.
+    موتور پیکره‌ی متنی را می‌خواند، واژه‌ها را با قواعد فارسی نرمال می‌کند، درخت را می‌سازد و
+    چهار سرویس اصلی ارائه می‌دهد: تکمیل خودکار top-k، پیشنهاد املایی فاصله‌ی ۱، یادگیری از کاربر
+    و ذخیره/بارگذاری. دو ویژگی امتیازی نیز پیاده‌سازی شده است: پیشنهاد با فاصله‌ی ۲ با پیمایش
+    هم‌زمان جدول فاصله در درخت، و پیشنهاد واژه‌ی بعدی با جفت‌واژه‌ها (Bigram).
+  </p>
+
+  <div class="kpi">
+    <div><strong>۷۶</strong><span>آزمون واحد</span></div>
+    <div><strong>۴٬۰۴۱</strong><span>توکن پیکره‌ی نمونه</span></div>
+    <div><strong>۱۵۱</strong><span>واژه‌ی یکتا</span></div>
+    <div><strong>۴۹۵</strong><span>گره‌ی درخت</span></div>
+  </div>
+
+  <h2>ویژگی‌های پیاده‌سازی‌شده</h2>
+  <div class="two-col">
+    <div class="card">
+      <h4>ویژگی‌های الزامی</h4>
+      <ul class="checklist small">
+        <li>درخت پیشوندی با لیست پیوندی مرتب فرزندان</li>
+        <li>درج، جست‌وجو، حذف و شمارش پیشوند</li>
+        <li>بارگذاری پیکره، جداسازی واژه‌ها و ذخیره‌ی بسامد</li>
+        <li>نرمال‌سازی فارسی: ی/ي، ک/ك، اعراب، نیم‌فاصله</li>
+        <li>تکمیل خودکار k نتیجه‌ی برتر از زیردرخت پیشوند</li>
+        <li>پیشنهاد املایی فاصله‌ی ۱ (چهار نوع ویرایش)</li>
+        <li>یادگیری از کاربر با افزایش بسامد</li>
+        <li>ذخیره و بارگذاری جدول واژه/بسامد</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>ویژگی‌های امتیازی</h4>
+      <ul class="checklist small">
+        <li>پیشنهاد فاصله‌ی ۲ با جدول فاصله‌ی ویرایشی و هرس درخت (+۰٫۵)</li>
+        <li>پیشنهاد واژه‌ی بعدی با جفت‌واژه‌ها (+۲٫۰)</li>
+        <li>آزمون فشار با ۱۰٬۰۰۰ واژه</li>
+        <li>گزارش پیچیدگی و اندازه‌گیری تجربی</li>
+      </ul>
+      <p class="tiny muted" style="margin-top:1.5mm">
+        جمع امتیاز اختیاری: ۲٫۵ از سقف ۲٫۵؛ سقف کل پروژه ۷٫۵.
+      </p>
+    </div>
+  </div>
+
+  <h2>اجرای سریع</h2>
+  <pre><span class="comment"># نمایش هدایت‌شده</span>
+python main.py --demo
+
+<span class="comment"># اجرای تعاملی با پیکره‌ی نمونه و جفت‌واژه‌ها</span>
+python main.py --corpus data/sample_corpus.txt --bigrams
+
+<span class="comment"># همه‌ی آزمون‌ها</span>
+python scripts/run_tests.py
+
+<span class="comment"># اندازه‌گیری زمان و حافظه</span>
+python benchmarks/benchmark.py</pre>
+
+  <div class="page-footer">
+    <span>واژه‌یاب — گزارش پروژه</span>
+    <span class="page-num">صفحه ۱ از ۶</span>
+  </div>
+</section>
+
+<!-- ================= PAGE 2 ================= -->
+<section class="page">
+  <h2>۱. طراحی ساختار داده</h2>
+  <p>
+    هر واژه یک مسیر از ریشه تا یک گره‌ی پایانی است. هر گره دو نقش دارد: اگر پایان واژه باشد،
+    بسامد را نگه می‌دارد؛ در هر حال، فرزندان خود را در یک لیست پیوندی مرتب نگه می‌دارد.
+    شکل زیر ساختار منطقی درخت را برای سه واژه‌ی هم‌پیشوند نشان می‌دهد.
+  </p>
+
+  <pre class="diagram">ریشه
+ └── س
+     └── ا
+         └── خ
+             └── ت
+                 ├── ا ── ر              ← «ساختار»   (بسامد ۶۷)
+                 ├── م ── ا ── ن          ← «ساختمان»  (بسامد ۱۵)
+                 └── ن                    ← «ساختن»    (بسامد ۲۱)</pre>
+
+  <h3>گره و یال</h3>
+  <pre><span class="comment"># هر گره: فرزندان + پایان واژه + بسامد + شمارش زیردرخت</span>
+class TrieNode:
+    __slots__ = ("children", "is_word", "frequency", "subtree_count")
+
+class ChildLink:
+    __slots__ = ("char", "node", "next")</pre>
+
+  <div class="two-col">
+    <div class="card">
+      <h4>چرا لیست پیوندی مرتب؟</h4>
+      <p class="small">
+        صورت پروژه استفاده از جدول درهم‌سازی آماده را برای ساختار اصلی ممنوع کرده است.
+        لیست پیوندی مرتب، حافظه‌ی هر گره را کم نگه می‌دارد، ترتیب پیمایش را قطعی می‌کند و
+        امکان مقایسه‌ی منصفانه با ساختارهای آماده را فراهم می‌کند. برای یک کاراکتر، مقایسه‌ی
+        رشته‌ای پایتون دقیقاً همان ترتیب نقطه‌ی کد یونیکد است.
+      </p>
+    </div>
+    <div class="card">
+      <h4>چرا subtree_count؟</h4>
+      <p class="small">
+        اگر تعداد واژه‌های زیردرخت را در هر گره نگه داریم، «شمارش واژه‌های دارای یک پیشوند»
+        به یک پیمایش ساده‌ی طول پیشوند تبدیل می‌شود: <code>O(L)</code>. این شمارنده در درج
+        افزایش و در حذف کاهش می‌یابد و با یک تست مستقل (<code>validate</code>) بررسی می‌شود.
+      </p>
+    </div>
+  </div>
+
+  <h3>عملیات اصلی</h3>
+  <table>
+    <thead>
+      <tr><th>عملیات</th><th>ایده</th><th class="num">زمان</th><th class="num">حافظه</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>درج / جست‌وجو</td><td>پیمایش کاراکتربه‌کاراکتر و جست‌وجو در لیست مرتب فرزندان</td><td class="num">O(L·D)</td><td class="num">O(L)</td></tr>
+      <tr><td>حذف</td><td>پیدا کردن گره‌ی پایانی، صفر کردن بسامد و هرس گره‌های بی‌استفاده از پایین به بالا</td><td class="num">O(L·D)</td><td class="num">O(L)</td></tr>
+      <tr><td>شمارش پیشوند</td><td>رفتن به گره‌ی پیشوند و خواندن <code>subtree_count</code></td><td class="num">O(L·D)</td><td class="num">O(1)</td></tr>
+      <tr><td>پیمایش زیردرخت</td><td>پیمایش بازگشتی همه‌ی گره‌های زیر پیشوند</td><td class="num">O(L·D + S)</td><td class="num">O(L + S)</td></tr>
+      <tr><td>top-k</td><td>جمع‌آوری واژه‌های زیردرخت، مرتب‌سازی نزولی بسامد و برش</td><td class="num">O(L·D + S + m log m)</td><td class="num">O(S + m)</td></tr>
+    </tbody>
+  </table>
+  <p class="tiny muted">
+    L = طول واژه/پیشوند، D = بیشینه‌ی تعداد فرزندان یک گره (در فارسی حدود ۳۰ تا ۴۰)،
+    S = تعداد گره‌های زیردرخت، m = تعداد واژه‌های زیردرخت.
+  </p>
+
+  <h2>۲. نرمال‌سازی فارسی</h2>
+  <p>
+    پیش از درج در درخت، هر واژه از یک خط لوله‌ی نرمال‌سازی عبور می‌کند. هدف این است که
+    شکل‌های مختلف یک واژه یک کلید مشترک داشته باشند، بدون آن‌که معنا یا مرز واژه‌ها از دست برود.
+  </p>
+  <table>
+    <thead><tr><th>قاعده</th><th>نمونه</th><th>نتیجه</th></tr></thead>
+    <tbody>
+      <tr><td>یکسان‌سازی ی و ک عربی</td><td><code>كتاب</code> / <code>علي</code></td><td><code>کتاب</code> / <code>علی</code></td></tr>
+      <tr><td>حذف اعراب، تشدید و کشیده</td><td><code>كِتَاب</code> / <code>ساخـتمان</code></td><td><code>کتاب</code> / <code>ساختمان</code></td></tr>
+      <tr><td>حذف نیم‌فاصله (ZWNJ)</td><td><code>می‌سازد</code> / <code>کتاب‌ها</code></td><td><code>میسازد</code> / <code>کتابها</code></td></tr>
+      <tr><td>یکسان‌سازی الف و همزه</td><td><code>آب</code> / <code>أحمد</code></td><td><code>اب</code> / <code>احمد</code></td></tr>
+      <tr><td>حذف نویسه‌های صفرعرض و نگارشی</td><td><code>سلام!</code></td><td><code>سلام</code></td></tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <strong>نکته‌ی نیم‌فاصله:</strong> نیم‌فاصله در توکن‌سازی حفظ می‌شود تا «کتاب‌ها» یک واژه بماند،
+    سپس در نرمال‌سازی حذف می‌شود تا با «کتابها» یکی شود. فاصله‌ی معمولی مرز واژه است و حذف نمی‌شود.
+  </div>
+
+  <div class="page-footer">
+    <span>واژه‌یاب — طراحی داده‌ها و نرمال‌سازی</span>
+    <span class="page-num">صفحه ۲ از ۶</span>
+  </div>
+</section>
+
+<!-- ================= PAGE 3 ================= -->
+<section class="page">
+  <h2>۳. الگوریتم‌ها</h2>
+
+  <h3>۳٫۱ درج و به‌روزرسانی بسامد</h3>
+  <pre><span class="accent">def</span> insert(word, frequency=1):
+    <span class="accent">return</span> _insert(root, word, 0, frequency)
+
+<span class="accent">def</span> _insert(node, word, i, frequency):
+    <span class="accent">if</span> i == len(word):                              <span class="comment"># گره پایانی</span>
+        <span class="accent">if</span> node.is_word:
+            node.frequency += frequency
+            <span class="accent">return</span> <span class="accent">False</span>
+        node.is_word = <span class="accent">True</span>
+        node.frequency = frequency
+        node.subtree_count += 1                       <span class="comment"># خودِ واژه</span>
+        <span class="accent">return</span> <span class="accent">True</span>
+    link = find_or_create_sorted_child(node, word[i])  <span class="comment"># O(D)</span>
+    <span class="accent">if</span> _insert(link.node, word, i + 1, frequency):
+        node.subtree_count += 1                       <span class="comment"># شمارش زیردرخت</span>
+        <span class="accent">return</span> <span class="accent">True</span>
+    <span class="accent">return</span> <span class="accent">False</span></pre>
+
+  <h3>۳٫۲ تکمیل خودکار top-k</h3>
+  <p>
+    ابتدا گره‌ی متناظر با پیشوند پیدا می‌شود. سپس فقط زیردرخت همان گره پیمایش می‌شود؛ نه کل درخت.
+    همه‌ی واژه‌های پایانی با بسامدشان جمع می‌شوند و با کلید
+    <code>(-frequency, word)</code> مرتب می‌شوند. این کلید، هم نزولی بودن بسامد و هم
+    شکستن قطعی تساوی را تضمین می‌کند.
+  </p>
+  <pre><span class="accent">def</span> top_k(prefix, k):
+    node = find_node(prefix)
+    words = collect_subtree(node)          <span class="comment"># فقط زیردرخت پیشوند</span>
+    words.sort(key=<span class="accent">lambda</span> x: (-x.frequency, x.word))
+    <span class="accent">return</span> words[:k]</pre>
+
+  <h3>۳٫۳ پیشنهاد املایی فاصله‌ی ۱</h3>
+  <p>
+    برای واژه‌ی ناموجود، همه‌ی رشته‌های فاصله‌ی ۱ تولید می‌شوند. الفبای مورد استفاده از
+    کاراکترهای واقعی درخت گرفته می‌شود، بنابراین تعداد کاندیدها به‌جای کل فضای یونیکد،
+    حدود <code>O(L·A)</code> است (A اندازه‌ی الفبا).
+  </p>
+  <div class="three-col">
+    <div class="card"><h4>حذف</h4><p class="small"><code>word[:i] + word[i+1:]</code></p></div>
+    <div class="card"><h4>درج</h4><p class="small"><code>word[:i] + c + word[i:]</code></p></div>
+    <div class="card"><h4>جایگزینی</h4><p class="small"><code>word[:i] + c + word[i+1:]</code></p></div>
+  </div>
+  <p class="small" style="margin-top:2mm">
+    <strong>جابه‌جایی:</strong> برای هر دو حرف مجاور نابرابر، جای آن دو عوض می‌شود.
+    سپس هر کاندید در درخت جست‌وجو می‌شود و نتایج بر اساس بسامد نزولی مرتب می‌شوند.
+  </p>
+  <pre><span class="accent">for</span> candidate <span class="accent">in</span> edits1(word, trie.alphabet):
+    freq = trie.frequency(candidate)
+    <span class="accent">if</span> freq &gt; 0: results.append((candidate, freq))
+results.sort(key=<span class="accent">lambda</span> x: (-x[1], x[0]))</pre>
+
+  <h3>۳٫۴ پیشنهاد فاصله‌ی ۲ (امتیازی)</h3>
+  <p>
+    برای فاصله‌ی ۲، تولید کورکورانه‌ی همه‌ی ترکیب‌ها بسیار پرهزینه است. به‌جای آن،
+    ردیف جدول فاصله‌ی Levenshtein هم‌زمان با پیمایش درخت محاسبه می‌شود. اگر کمینه‌ی
+    ردیف از فاصله‌ی مجاز بیشتر شود، کل زیردرخت هرس می‌شود.
+  </p>
+  <pre>current_row[0] = previous_row[0] + 1
+<span class="accent">for</span> col <span class="accent">in</span> 1..len(word):
+    current_row[col] = min(
+        current_row[col-1] + 1,                    <span class="comment"># درج</span>
+        previous_row[col] + 1,                     <span class="comment"># حذف</span>
+        previous_row[col-1] + (word[col-1] != ch)   <span class="comment"># جایگزینی</span>
+    )
+<span class="accent">if</span> min(current_row) &lt;= max_distance:
+    <span class="accent">for</span> child <span class="accent">in</span> node.children: recurse(child, current_row)</pre>
+
+  <div class="page-footer">
+    <span>واژه‌یاب — الگوریتم‌ها</span>
+    <span class="page-num">صفحه ۳ از ۶</span>
+  </div>
+</section>
+
+<!-- ================= PAGE 4 ================= -->
+<section class="page">
+  <h2>۳. الگوریتم‌ها (ادامه)</h2>
+
+  <h3>۳٫۵ پیشنهاد واژه‌ی بعدی با جفت‌واژه (امتیازی)</h3>
+  <p>
+    هنگام بارگذاری پیکره، هر جفت واژه‌ی مجاور به‌صورت <code>w1 + "\x00" + w2</code> در یک
+    درخت پیشوندی دوم درج می‌شود. برای پیشنهاد، کلیدهای با پیشوند <code>w1 + "\x00"</code>
+    پیمایش و بر اساس بسامد مرتب می‌شوند. استفاده از خود درخت به‌جای جدول درهم‌سازی،
+    قواعد پروژه را حفظ می‌کند.
+  </p>
+
+  <h3>۳٫۶ یادگیری، ذخیره و بارگذاری</h3>
+  <ul class="small">
+    <li><strong>یادگیری:</strong> انتخاب یک پیشنهاد توسط کاربر، بسامد گره‌ی پایانی را افزایش می‌دهد؛ اگر واژه جدید باشد، درج می‌شود.</li>
+    <li><strong>ذخیره:</strong> پیمایش مرتب درخت و نوشتن <code>word&lt;TAB&gt;frequency</code> در فایل UTF-8.</li>
+    <li><strong>بارگذاری:</strong> خواندن ردیف‌ها، نرمال‌سازی واژه و درج با بسامد دقیق؛ درخت از صفر بازسازی می‌شود.</li>
+  </ul>
+
+  <h2>۴. تحلیل پیچیدگی</h2>
+  <table>
+    <thead>
+      <tr><th>عملیات</th><th class="num">زمان</th><th class="num">حافظه</th><th>استدلال</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>درج / جست‌وجو / حذف</td><td class="num">O(L · D)</td><td class="num">O(L)</td><td>برای هر کاراکتر یک جست‌وجوی خطی در لیست فرزندان؛ درج و حذف بازگشتی به پشته‌ی <code>O(L)</code> نیاز دارند.</td></tr>
+      <tr><td>شمارش پیشوند</td><td class="num">O(L · D)</td><td class="num">O(1)</td><td>پیمایش پیشوند و خواندن شمارنده‌ی زیردرخت؛ بدون پیمایش زیردرخت.</td></tr>
+      <tr><td>جمع‌آوری زیردرخت</td><td class="num">O(L · D + S)</td><td class="num">O(L + S)</td><td>هر گره‌ی زیردرخت یک بار دیده می‌شود؛ L برای پشته‌ی بازگشتی.</td></tr>
+      <tr><td>تکمیل top-k</td><td class="num">O(L · D + S + m log m)</td><td class="num">O(S + m)</td><td>جمع‌آوری m واژه و مرتب‌سازی؛ برای k کوچک می‌توان با heap به O(S log k) رساند.</td></tr>
+      <tr><td>پیشنهاد فاصله‌ی ۱</td><td class="num">O(A · L² · D + m log m)</td><td class="num">O(m)</td><td>حدود 4·L·A کاندید؛ هر کاندید یک جست‌وجوی O(L·D).</td></tr>
+      <tr><td>پیشنهاد فاصله‌ی ۲</td><td class="num">O(V · L)</td><td class="num">O(L·depth + m)</td><td>V تعداد گره‌های بازدیدشده پس از هرس است؛ در بدترین حالت O(N·L).</td></tr>
+      <tr><td>جفت‌واژه‌ی بعدی</td><td class="num">O(L + S + m log m)</td><td class="num">O(S + m)</td><td>پیمایش زیردرخت کلید <code>w1 + SEP</code> و مرتب‌سازی جفت‌ها.</td></tr>
+      <tr><td>بارگذاری پیکره</td><td class="num">O(T · L · D)</td><td class="num">O(N)</td><td>T تعداد توکن‌ها و N تعداد گره‌های درخت است.</td></tr>
+      <tr><td>ذخیره / بارگذاری</td><td class="num">O(W · L)</td><td class="num">O(W)</td><td>W تعداد واژه‌های یکتاست؛ پیمایش مرتب درخت.</td></tr>
+    </tbody>
+  </table>
+  <p class="tiny muted">
+    حافظه‌ی هر گره شامل چهار فیلد و هر یال شامل سه فیلد است. در CPython، هر شیء سرایدار
+    هزینه‌ی سرآمد (overhead) دارد؛ اندازه‌گیری تجربی در صفحه‌ی بعد، این هزینه را نشان می‌دهد.
+  </p>
+
+  <h2>۵. آزمون و اعتبارسنجی</h2>
+  <div class="two-col">
+    <div class="card">
+      <h4>پوشش آزمون‌ها</h4>
+      <ul class="small">
+        <li>درخت خالی، یک عنصر، درج تکراری، حذف و هرس</li>
+        <li>ترتیب فرزندان بر اساس نقطه‌ی کد یونیکد</li>
+        <li>شمارش پیشوند و top-k با تساوی بسامد</li>
+        <li>همه‌ی قواعد نرمال‌سازی و توکن‌سازی</li>
+        <li>چهار نوع ویرایش در پیشنهاد املایی</li>
+        <li>فاصله‌ی ۲، جفت‌واژه، یادگیری، ذخیره/بارگذاری</li>
+        <li>ورودی نامعتبر، پیکره‌ی بزرگ و آزمون فشار ۱۰٬۰۰۰ واژه</li>
+        <li>رابط خط فرمان، نام‌های فارسی و مسیرهای دارای فاصله</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>اجرا</h4>
+      <pre style="margin:0">python scripts/run_tests.py
+
+<span class="comment"># نتیجه</span>
+Ran 76 tests in 0.07s
+OK</pre>
+      <p class="small" style="margin-top:2mm">
+        علاوه بر آزمون‌ها، تابع <code>validate()</code> در زمان اجرا بررسی می‌کند که
+        شمارنده‌ی زیردرخت، ترتیب فرزندان، بسامد گره‌های پایانی و تعداد گره‌ها با واقعیت
+        درخت سازگار باشند.
+      </p>
+    </div>
+  </div>
+
+  <h3>نمونه‌ی آزمون‌های مرزی</h3>
+  <table>
+    <thead><tr><th>سناریو</th><th>انتظار</th><th>نتیجه</th></tr></thead>
+    <tbody>
+      <tr><td>درخت خالی</td><td>همه‌ی پرس‌وجوها خالی/صفر، بدون خطا</td><td>✓</td></tr>
+      <tr><td>یک واژه</td><td>تکمیل و حذف درست، بازگشت به درخت خالی</td><td>✓</td></tr>
+      <tr><td>ورودی نامعتبر</td><td>خطای کنترل‌شده یا نتیجه‌ی خالی</td><td>✓</td></tr>
+      <tr><td>پیکره‌ی ۱۰٬۰۰۰ واژه</td><td>درج، جست‌وجو، حذف و <code>validate</code></td><td>✓</td></tr>
+      <tr><td>ذخیره/بارگذاری مکرر</td><td>برابری بسامدها و سازگاری درخت</td><td>✓</td></tr>
+    </tbody>
+  </table>
+
+  <div class="page-footer">
+    <span>واژه‌یاب — الگوریتم‌ها، پیچیدگی و آزمون</span>
+    <span class="page-num">صفحه ۴ از ۶</span>
+  </div>
+</section>
+
+<!-- ================= PAGE 5 ================= -->
+<section class="page">
+  <h2>۶. اندازه‌گیری تجربی</h2>
+  <p>
+    اسکریپت <code>benchmarks/benchmark.py</code> واژه‌های مصنوعی یکتا می‌سازد، درخت را
+    می‌سازد و زمان/حافظه را با <code>time.perf_counter</code> و <code>tracemalloc</code>
+    اندازه می‌گیرد. جدول زیر نتیجه‌ی اجرا روی یک ماشین معمولی ویندوز است.
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th class="num">تعداد واژه</th><th class="num">ساخت (s)</th><th class="num">اوج حافظه (MB)</th>
+        <th class="num">گره‌ها</th><th class="num">جست‌وجو (µs)</th><th class="num">شمارش پیشوند (µs)</th>
+        <th class="num">top-k (ms)</th><th class="num">پیشنهاد ۱ (ms)</th><th class="num">پیشنهاد ۲ (ms)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="num">1,000</td><td class="num">0.010</td><td class="num">0.17</td><td class="num">1,005</td><td class="num">1.79</td><td class="num">2.70</td><td class="num">0.015</td><td class="num">0.028</td><td class="num">0.007</td></tr>
+      <tr><td class="num">10,000</td><td class="num">0.111</td><td class="num">1.72</td><td class="num">10,005</td><td class="num">2.31</td><td class="num">4.20</td><td class="num">0.031</td><td class="num">0.021</td><td class="num">0.008</td></tr>
+      <tr><td class="num">50,000</td><td class="num">0.592</td><td class="num">8.59</td><td class="num">50,005</td><td class="num">2.78</td><td class="num">4.60</td><td class="num">0.140</td><td class="num">0.018</td><td class="num">0.008</td></tr>
+      <tr><td class="num">100,000</td><td class="num">1.237</td><td class="num">17.17</td><td class="num">100,005</td><td class="num">3.37</td><td class="num">2.10</td><td class="num">0.508</td><td class="num">0.020</td><td class="num">0.009</td></tr>
+    </tbody>
+  </table>
+
+  <svg class="chart" viewBox="0 0 700 170" role="img" aria-label="نمودار زمان ساخت و حافظه">
+    <line x1="55" y1="145" x2="680" y2="145" stroke="#cbd5e1" stroke-width="1"/>
+    <line x1="55" y1="15" x2="55" y2="145" stroke="#cbd5e1" stroke-width="1"/>
+    <!-- grid -->
+    <g stroke="#f1f5f9" stroke-width="1">
+      <line x1="55" y1="112" x2="680" y2="112"/><line x1="55" y1="79" x2="680" y2="79"/>
+      <line x1="55" y1="47" x2="680" y2="47"/>
+    </g>
+    <!-- build time bars (scaled: 0..1.4s -> 0..100 px) -->
+    <g fill="#0e7490">
+      <rect x="95" y="144.3" width="38" height="0.7"/><rect x="225" y="137.1" width="38" height="7.9"/>
+      <rect x="355" y="102.7" width="38" height="42.3"/><rect x="485" y="56.6" width="38" height="88.4"/>
+      <rect x="615" y="0" width="0" height="0"/>
+    </g>
+    <!-- memory bars (scaled: 0..20 MB -> 0..100 px) -->
+    <g fill="#f59e0b" opacity="0.85">
+      <rect x="137" y="144.2" width="38" height="0.2"/><rect x="267" y="136.4" width="38" height="8.6"/>
+      <rect x="397" y="102.1" width="38" height="42.9"/><rect x="527" y="59.2" width="38" height="85.8"/>
+    </g>
+    <g class="chart">
+      <text x="114" y="160" text-anchor="middle">1k</text>
+      <text x="244" y="160" text-anchor="middle">10k</text>
+      <text x="374" y="160" text-anchor="middle">50k</text>
+      <text x="504" y="160" text-anchor="middle">100k</text>
+      <text x="30" y="148" text-anchor="middle">0</text>
+      <text x="30" y="82" text-anchor="middle">8</text>
+      <text x="30" y="17" text-anchor="middle">16</text>
+    </g>
+  </svg>
+  <div class="legend">ستون‌های فیروزه‌ای: زمان ساخت (ثانیه، مقیاس ۰ تا ۱٫۴) — ستون‌های نارنجی: اوج حافظه (مگابایت، مقیاس ۰ تا ۲۰).</div>
+
+  <div class="two-col" style="margin-top:3mm">
+    <div class="card">
+      <h4>خواندن نتیجه</h4>
+      <ul class="small">
+        <li>هزینه‌ی جست‌وجو تقریباً ثابت است و با رشد درخت به‌شدت افزایش نمی‌یابد؛ چون طول واژه تعیین‌کننده است، نه تعداد واژه‌ها.</li>
+        <li>شمارش پیشوند مستقل از اندازه‌ی زیردرخت است؛ به همین دلیل زمان آن در حد چند میکروثانیه می‌ماند.</li>
+        <li>top-k در ۱۰۰ هزار واژه به ۰٫۶ میلی‌ثانیه می‌رسد؛ چون فقط زیردرخت یک پیشوند پیمایش می‌شود.</li>
+        <li>پیشنهاد فاصله‌ی ۱ و ۲ در این پیکره بسیار سریع است؛ فاصله‌ی ۲ با هرس، از جست‌وجوی کورکورانه بسیار ارزان‌تر است.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>پیکره‌ی نمونه‌ی پروژه</h4>
+      <table style="margin:0">
+        <tbody>
+          <tr><td>توکن‌ها</td><td class="num">۴٬۰۴۱</td></tr>
+          <tr><td>واژه‌های یکتا</td><td class="num">۱۵۱</td></tr>
+          <tr><td>گره‌های درخت</td><td class="num">۴۹۵</td></tr>
+          <tr><td>جفت‌واژه‌ها</td><td class="num">۲۶۴</td></tr>
+          <tr><td>گره‌های جفت‌واژه</td><td class="num">۱٬۸۴۳</td></tr>
+        </tbody>
+      </table>
+      <p class="tiny muted" style="margin-top:2mm">
+        پیکره‌ی نمونه برای نمایش سریع همه‌ی قابلیت‌ها طراحی شده است؛ موتور برای پیکره‌های
+        بزرگ‌تر نیز آزمایش شده است.
+      </p>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>تحلیل رشد:</strong> با ۱۰۰ برابر شدن تعداد واژه‌ها (از ۱٬۰۰۰ به ۱۰۰٬۰۰۰)، زمان ساخت
+    حدود ۱۲۴ برابر و اوج حافظه حدود ۱۰۱ برابر شده است؛ این رفتار با رشد خطی در تعداد واژه‌ها
+    سازگار است. در همین بازه، هزینه‌ی جست‌وجو تنها حدود ۱٫۹ برابر شده، چون به طول واژه و
+    درجه‌ی گره وابسته است، نه به حجم درخت.
+  </div>
+
+  <div class="callout warn">
+    <strong>محدودیت:</strong> این پیاده‌سازی آموزشی است. برای پیکره‌های چندصد هزار واژه‌ای،
+    سربار هر گره در CPython و نگه‌داری درخت جفت‌واژه‌ها می‌تواند حافظه‌بر باشد. راه‌حل‌های
+    ادامه‌ی کار: Radix Tree فشرده، آرایه‌ی فرزندان ثابت برای حروف فارسی، و ذخیره‌ی
+    جفت‌واژه‌ها در فایل به‌صورت جریانی.
+  </div>
+
+  <div class="page-footer">
+    <span>واژه‌یاب — اندازه‌گیری تجربی</span>
+    <span class="page-num">صفحه ۵ از ۶</span>
+  </div>
+</section>
+
+<!-- ================= PAGE 6 ================= -->
+<section class="page">
+  <h2>۷. نمونه‌ی تعامل</h2>
+  <pre><span class="comment">$ python main.py --corpus data/sample_corpus.txt --bigrams</span>
+
+&gt; complete ساخت 3
+۱. ساختار (بسامد ۶۷)
+۲. ساختن (بسامد ۲۱)
+۳. ساختمان (بسامد ۱۵)
+
+&gt; suggest ساختمن
+«ساختمن» در فرهنگ لغت نیست. پیشنهادها:
+۱. ساختن (بسامد ۲۱)
+۲. ساختمان (بسامد ۱۵)
+
+&gt; suggest2 ساختمن 5
+«ساختمن» در فرهنگ لغت نیست. پیشنهادها (فاصله‌ی ۱ و ۲):
+۱. ساختن (بسامد ۲۱، فاصله ۱)
+۲. ساختمان (بسامد ۱۵، فاصله ۱)
+۳. ساختار (بسامد ۶۷، فاصله ۲)
+
+&gt; next ساختار 4
+واژه‌های بعدی پیشنهادی پس از «ساختار»:
+۱. داده (بسامد ۶۰)
+
+&gt; learn ساختار 50
+بسامد «ساختار» به ۱۱۷ افزایش یافت.
+
+&gt; stats
+تعداد واژه‌ها: ۱۵۱
+تعداد گره‌ها: ۴۹۵
+مجموع بسامدها: ۴٬۰۹۱</pre>
+
+  <h2>۸. تصمیم‌های طراحی و بحث</h2>
+  <div class="two-col">
+    <div class="card">
+      <h4>چرا درخت پیشوندی؟</h4>
+      <p class="small">
+        جست‌وجوی واژه و پیمایش زیردرخت یک پیشوند به‌طور طبیعی با Trie انجام می‌شود. برخلاف
+        جدول درهم‌سازی، ترتیب الفبایی و پیمایش زیردرخت بدون مرتب‌سازی اضافه به دست می‌آید.
+        همچنین اشتراک پیشوندها حافظه را نسبت به نگه‌داری کامل هر واژه کاهش می‌دهد.
+      </p>
+    </div>
+    <div class="card">
+      <h4>چرا top-k با مرتب‌سازی کامل؟</h4>
+      <p class="small">
+        ساده، خوانا و برای k کوچک و زیردرخت‌های معمول کافی است. برای زیردرخت‌های بسیار بزرگ،
+        می‌توان یک min-heap دست‌ساز با اندازه‌ی k نگه داشت و به <code>O(S log k)</code> رسید؛
+        چون heap آماده ممنوع است، این کار به پیاده‌سازی دستی نیاز دارد و به‌عنوان ادامه‌ی کار
+        پیشنهاد می‌شود.
+      </p>
+    </div>
+    <div class="card">
+      <h4>چرا فاصله‌ی ۲ با پیمایش درخت؟</h4>
+      <p class="small">
+        تولید همه‌ی رشته‌های فاصله‌ی ۲ حدود <code>A²·L²</code> کاندید می‌سازد. محاسبه‌ی
+        هم‌زمان ردیف Levenshtein روی یال‌های درخت، فقط زیردرخت‌هایی را می‌بیند که هنوز
+        شانس رسیدن به فاصله‌ی مجاز را دارند.
+      </p>
+    </div>
+    <div class="card">
+      <h4>چرا ذخیره‌ی TSV؟</h4>
+      <p class="small">
+        ساده، قابل ویرایش با اکسل/ویرایشگر متن و مستقل از پایتون. هر ردیف یک واژه و بسامد
+        است؛ بارگذاری، درخت را از صفر و به‌صورت قطعی بازسازی می‌کند.
+      </p>
+    </div>
+  </div>
+
+  <h2>۹. جمع‌بندی و کارهای آینده</h2>
+  <p>
+    پروژه همه‌ی ویژگی‌های الزامی صورت پروژه را پوشش می‌دهد و دو ویژگی امتیازی فاصله‌ی ۲ و
+    جفت‌واژه را نیز پیاده‌سازی می‌کند. ساختار اصلی از صفر نوشته شده، آزمون‌های واحد و فشار
+    دارد، پیچیدگی آن تحلیل شده و اندازه‌گیری تجربی، رفتار خطی/لگاریتمی مورد انتظار را تأیید می‌کند.
+  </p>
+  <ul class="small">
+    <li><strong>ادامه‌ی کار:</strong> Radix Tree فشرده و مقایسه‌ی حافظه با Trie ساده.</li>
+    <li><strong>بهینه‌سازی:</strong> min-heap دست‌ساز برای top-k و آرایه‌ی ثابت فرزندان برای الفبای فارسی.</li>
+    <li><strong>کاربرد:</strong> رابط گرافیکی، افزودن به IME فارسی و پشتیبانی از غلط‌یابی جمله‌ای.</li>
+  </ul>
+
+  <h3>مراجع</h3>
+  <ol class="tiny muted">
+    <li>صورت پروژه‌های درس ساختمان داده‌ها و الگوریتم‌ها، پروژه‌ی ۵: واژه‌یاب.</li>
+    <li>Python 3 Documentation — <span class="mono">str</span>, <span class="mono">unicodedata</span>, <span class="mono">unittest</span>.</li>
+  </ol>
+
+  <div class="page-footer">
+    <span>واژه‌یاب — نمونه‌ی تعامل و جمع‌بندی</span>
+    <span class="page-num">صفحه ۶ از ۶</span>
+  </div>
+</section>
+
+</body>
+</html>
