@@ -16,7 +16,6 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(finder.complete(""), [])
         self.assertEqual(finder.suggest("سلام"), [])
         self.assertEqual(finder.suggest_distance2("سلام"), [])
-        self.assertEqual(finder.next_words("سلام"), [])
         self.assertEqual(finder.count_prefix("سلام"), 0)
         self.assertEqual(finder.validate(), [])
 
@@ -42,11 +41,6 @@ class BoundaryTests(unittest.TestCase):
 
     def test_edits1_empty_word(self) -> None:
         self.assertEqual(list(edits1("", ["ا", "ب"])), ["ا", "ب"])
-
-    def test_bigram_save_without_bigrams(self) -> None:
-        finder = WordFinder()
-        with self.assertRaises(ValueError):
-            finder.save_bigrams("unused.tsv")
 
     def test_load_corpus_missing_file(self) -> None:
         finder = WordFinder()

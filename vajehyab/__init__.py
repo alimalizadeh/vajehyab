@@ -1,17 +1,10 @@
 """Vajehyab: a Persian prefix-tree autocomplete and autocorrect engine.
 
-The package is intentionally dependency-free.  The public entry points are:
-
-``WordFinder``
-    High-level engine.
-``Trie``
-    The sorted-linked-list prefix tree.
-``normalize_word`` / ``iter_tokens``
-    Persian text normalisation and tokenisation.
+The public entry points are ``WordFinder`` (engine), ``Trie`` (data structure)
+and the normalisation helpers.
 """
 
-from .engine import WordFinder, edits1
-from .normalizer import iter_tokens, normalize_query, normalize_word, tokenize
+from .engine import WordFinder, edits1, iter_tokens, normalize_word
 from .trie import Trie
 
 __all__ = [
@@ -19,8 +12,6 @@ __all__ = [
     "Trie",
     "edits1",
     "normalize_word",
-    "normalize_query",
-    "tokenize",
     "iter_tokens",
 ]
 

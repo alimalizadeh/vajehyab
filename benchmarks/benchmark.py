@@ -64,6 +64,30 @@ def make_words(count: int) -> list[str]:
     return [make_word(index) for index in range(count)]
 
 
+def make_misspelled(word: str) -> str:
+    """Return a deterministic unknown word one substitution away from *word*.
+
+    The generated words use only the Persian letters in ``LETTERS``.  Replacing
+    the last character with a Latin ``x`` keeps the query outside the
+    dictionary (the normalizer does not fold Latin letters), while the original
+    word remains a distance-one suggestion.  This keeps both the correctness
+    sanity check and the measured work meaningful.
+    """
+    return word[:-1] + "x"
+
+
+def best_seconds(action, repeats: int = 3) -> float:
+    """Run *action* a few times and return its fastest observed runtime."""
+    best = float("inf")
+    for _ in range(repeats):
+        started = time.perf_counter()
+        action()
+        elapsed = time.perf_counter() - started
+        if elapsed < best:
+            best = elapsed
+    return best
+
+
 def measure(count: int) -> dict:
     words = make_words(count)
     gc.collect()
@@ -84,25 +108,24 @@ def measure(count: int) -> dict:
     search_seconds = time.perf_counter() - started
 
     prefix = words[count // 2][:6]
-    started = time.perf_counter()
-    trie.count_prefix(prefix)
-    prefix_seconds = time.perf_counter() - started
-
-    started = time.perf_counter()
-    trie.top_k(prefix, 10)
-    topk_seconds = time.perf_counter() - started
+    prefix_seconds = best_seconds(lambda: trie.count_prefix(prefix), repeats=100)
+    topk_seconds = best_seconds(lambda: trie.top_k(prefix, 10), repeats=3)
 
     finder = WordFinder()
     finder.trie = trie
-    # A one-character deletion guarantees an unknown word close to the corpus.
-    misspelled = words[count // 2][:-1]
-    started = time.perf_counter()
-    finder.suggest(misspelled, 10)
-    suggest1_seconds = time.perf_counter() - started
-
-    started = time.perf_counter()
-    finder.suggest_distance2(misspelled, 10)
-    suggest2_seconds = time.perf_counter() - started
+    source = words[count // 2]
+    misspelled = make_misspelled(source)
+    if trie.contains(misspelled):
+        raise AssertionError("benchmark query must not be in the dictionary")
+    # Sanity check: the source word is a distance-one suggestion, so the
+    # measured call actually exercises candidate generation and lookup.
+    one_edit = finder.suggest(misspelled, 100_000)
+    if not any(word == source for word, _frequency in one_edit):
+        raise AssertionError("distance-one suggestion benchmark is not meaningful")
+    suggest1_seconds = best_seconds(lambda: finder.suggest(misspelled, 10), repeats=3)
+    suggest2_seconds = best_seconds(
+        lambda: finder.suggest_distance2(misspelled, 10), repeats=3
+    )
 
     return {
         "count": count,

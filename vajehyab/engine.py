@@ -1,49 +1,155 @@
-"""The high-level Word Finder engine.
+"""Core logic: Persian normalisation, corpus loading, persistence and suggestions.
 
-This module ties together the trie, normalisation, corpus loading, spelling
-suggestions, learning and persistence.  The CLI is intentionally thin; all
-project logic lives here so that it can be unit-tested without a terminal.
+The project uses only three source files: ``trie.py`` (data structure), this
+module (engine) and ``main.py`` (command line).  Everything here is standard
+library only.
 """
 
 from __future__ import annotations
 
+import unicodedata
+from pathlib import Path
 from typing import Iterator, List, Tuple
 
-from .corpus import (
-    BIGRAM_SEPARATOR,
-    load_corpus_file,
-    load_corpus_text,
-    split_bigram_key,
-)
-from .normalizer import normalize_word
-from .persistence import (
-    load_bigrams,
-    load_frequencies,
-    save_bigrams,
-    save_frequencies,
-)
 from .trie import Trie
+
+# ---------------------------------------------------------------------------
+# Persian normalisation
+# ---------------------------------------------------------------------------
+
+# Zero-width/formatting characters, BOM, soft hyphen and tatweel are ignored.
+_ZERO_WIDTH = (
+    "\u200b\u200c\u200d\u200e\u200f"
+    "\u202a\u202b\u202c\u202d\u202e"
+    "\u2060\u2066\u2067\u2068\u2069"
+    "\ufeff\u00ad"
+)
+
+# Arabic letters are folded to their Persian counterparts.
+_FOLDING = (
+    ("ي", "ی"), ("ى", "ی"), ("ے", "ی"),
+    ("ك", "ک"), ("ڪ", "ک"),
+    ("أ", "ا"), ("إ", "ا"), ("آ", "ا"), ("ٱ", "ا"),
+    ("ة", "ه"), ("ۀ", "ه"), ("ؤ", "و"), ("ئ", "ی"),
+)
+
+
+def _clean_char(ch: str) -> str | None:
+    """Return the canonical form of *ch*, or ``None`` if it is ignored."""
+    if ch in _ZERO_WIDTH or ch == "\u0640":  # tatweel
+        return None
+    for source, target in _FOLDING:
+        if ch == source:
+            ch = target
+            break
+    if unicodedata.combining(ch) or unicodedata.category(ch).startswith("M"):
+        return None
+    return ch
+
+
+def normalize_word(word: str) -> str:
+    """Normalise one word; only letters and digits remain."""
+    result: List[str] = []
+    for ch in unicodedata.normalize("NFKC", word):
+        ch = _clean_char(ch)
+        if ch is not None and ch.isalnum():
+            result.append(ch.lower())
+    return "".join(result)
+
+
+def _is_token_char(ch: str) -> bool:
+    return ch in "\u200c\u200d'’" or unicodedata.category(ch)[0] in "LMN"
+
+
+def iter_tokens(text: str) -> Iterator[str]:
+    """Yield normalised words from *text* one by one."""
+    buffer: List[str] = []
+    for ch in text + " ":  # the final space flushes the last token
+        if _is_token_char(ch):
+            buffer.append(ch)
+        elif buffer:
+            word = normalize_word("".join(buffer))
+            if word:
+                yield word
+            buffer.clear()
+
+
+# ---------------------------------------------------------------------------
+# Small helpers: Persian digits and UTF-8 files
+# ---------------------------------------------------------------------------
+
+_PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹"
+
+
+def to_persian_digits(value: int | str) -> str:
+    result: List[str] = []
+    for ch in str(value):
+        if "0" <= ch <= "9":
+            result.append(_PERSIAN_DIGITS[ord(ch) - ord("0")])
+        else:
+            result.append(ch)
+    return "".join(result)
+
+
+def to_ascii_digits(value: str) -> str:
+    result: List[str] = []
+    for ch in value:
+        if "\u06f0" <= ch <= "\u06f9":       # Persian ۰-۹
+            result.append(str(ord(ch) - 0x06F0))
+        elif "\u0660" <= ch <= "\u0669":     # Arabic-Indic ٠-٩
+            result.append(str(ord(ch) - 0x0660))
+        else:
+            result.append(ch)
+    return "".join(result)
+
+
+def format_number(value: int) -> str:
+    """Format an integer with Persian digits and thousands separators."""
+    return to_persian_digits(f"{value:,}".replace(",", "٬"))
+
+
+def parse_positive_int(text: str, default: int | None = None) -> int:
+    """Parse a positive integer, accepting Persian and Arabic digits."""
+    if not text:
+        if default is not None:
+            return default
+        raise ValueError("عدد وارد نشده است")
+    try:
+        value = int(to_ascii_digits(text).strip())
+    except ValueError as exc:
+        raise ValueError(f"«{text}» یک عدد صحیح معتبر نیست") from exc
+    if value <= 0:
+        raise ValueError("عدد باید بزرگ‌تر از صفر باشد")
+    return value
+
+
+def read_text_file(path: str | Path) -> str:
+    """Read UTF-8 text, with a tolerant fallback for legacy corpora."""
+    data = Path(path).read_bytes()
+    for encoding in ("utf-8-sig", "cp1256"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            pass
+    return data.decode("utf-8", errors="replace")
+
+
+# ---------------------------------------------------------------------------
+# Suggestions
+# ---------------------------------------------------------------------------
+
+FREQUENCY_HEADER = "# vajehyab-frequencies v1"
 
 Suggestion = Tuple[str, int]
 DistanceSuggestion = Tuple[str, int, int]
 
 
 def edits1(word: str, alphabet: List[str]) -> Iterator[str]:
-    """Yield every string at Damerau-Levenshtein distance one.
-
-    The four operations required by the project are deletion, insertion,
-    replacement and transposition of two adjacent characters.  Duplicate
-    candidates are possible (for example when two adjacent letters are equal),
-    so callers should de-duplicate the results.
-    """
-    length = len(word)
-
-    # Deletions.
-    for index in range(length):
+    """Yield all strings one deletion/insertion/replacement/swap away."""
+    for index in range(len(word)):
         yield word[:index] + word[index + 1 :]
 
-    # Transpositions of two adjacent characters.
-    for index in range(length - 1):
+    for index in range(len(word) - 1):
         if word[index] != word[index + 1]:
             yield (
                 word[:index]
@@ -52,74 +158,82 @@ def edits1(word: str, alphabet: List[str]) -> Iterator[str]:
                 + word[index + 2 :]
             )
 
-    # Replacements.
-    for index in range(length):
-        original = word[index]
+    for index in range(len(word)):
         for char in alphabet:
-            if char != original:
+            if char != word[index]:
                 yield word[:index] + char + word[index + 1 :]
 
-    # Insertions.
-    for index in range(length + 1):
+    for index in range(len(word) + 1):
         for char in alphabet:
             yield word[:index] + char + word[index:]
 
 
+# ---------------------------------------------------------------------------
+# WordFinder
+# ---------------------------------------------------------------------------
+
 class WordFinder:
-    """Persian autocomplete and autocorrect engine."""
+    """Persian autocomplete and spelling-suggestion engine."""
 
-    def __init__(self, build_bigrams: bool = False) -> None:
+    def __init__(self) -> None:
         self.trie = Trie()
-        self.bigram_trie: Trie | None = Trie() if build_bigrams else None
 
     # ------------------------------------------------------------------
-    # Corpus and persistence
+    # Loading and saving
     # ------------------------------------------------------------------
-    def _configure_bigrams(self, build_bigrams: bool | None) -> None:
-        if build_bigrams is None:
-            return
-        if build_bigrams:
-            if self.bigram_trie is None:
-                self.bigram_trie = Trie()
-        else:
-            self.bigram_trie = None
+    def _load_words(self, words: Iterator[str]) -> int:
+        count = 0
+        for word in words:
+            self.trie.insert(word, 1)
+            count += 1
+        return count
 
-    def load_text(self, text: str, build_bigrams: bool | None = None) -> int:
-        """Load a corpus text and return the number of tokens."""
-        self._configure_bigrams(build_bigrams)
-        return load_corpus_text(text, self.trie, self.bigram_trie)
+    def load_text(self, text: str) -> int:
+        """Load a corpus text and return its token count."""
+        return self._load_words(iter_tokens(text))
 
-    def load_corpus(self, path: str, build_bigrams: bool | None = None) -> int:
-        """Load a UTF-8 corpus file and return the number of tokens."""
-        self._configure_bigrams(build_bigrams)
-        return load_corpus_file(path, self.trie, self.bigram_trie)
-
-    def load_frequencies(self, path: str) -> int:
-        """Replace the main trie with the words/frequencies stored in *path*."""
-        rows = load_frequencies(path)
-        new_trie = Trie()
-        for word, frequency in rows:
-            new_trie.insert(word, frequency)
-        self.trie = new_trie
-        # A frequency file does not contain bigram data.
-        self.bigram_trie = None
-        return len(rows)
+    def load_corpus(self, path: str) -> int:
+        """Load a UTF-8 corpus file and return its token count."""
+        return self._load_words(iter_tokens(read_text_file(path)))
 
     def save_frequencies(self, path: str) -> int:
-        """Save the current word/frequency table and return the row count."""
-        return save_frequencies(self.trie, path)
+        """Save the word/frequency table and return the number of rows."""
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        count = 0
+        with target.open("w", encoding="utf-8", newline="\n") as handle:
+            handle.write(FREQUENCY_HEADER + "\n")
+            for word, frequency in self.trie.iter_words():
+                handle.write(f"{word}\t{frequency}\n")
+                count += 1
+        return count
 
-    def save_bigrams(self, path: str) -> int:
-        if self.bigram_trie is None:
-            raise ValueError("درخت جفت‌واژه‌ها فعال نیست")
-        return save_bigrams(self.bigram_trie, path)
+    def load_frequencies(self, path: str) -> int:
+        """Replace the trie with a saved word/frequency table."""
+        rows: List[Tuple[str, int]] = []
+        for line_number, raw_line in enumerate(
+            read_text_file(path).splitlines(), start=1
+        ):
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split("\t") if "\t" in line else line.rsplit(None, 1)
+            if len(parts) != 2:
+                raise ValueError(
+                    f"خط {line_number}: قالب باید «واژه<TAB>بسامد» باشد"
+                )
+            word = normalize_word(parts[0])
+            if not word:
+                raise ValueError(f"خط {line_number}: واژه خالی است")
+            try:
+                frequency = parse_positive_int(parts[1])
+            except ValueError as exc:
+                raise ValueError(f"خط {line_number}: {exc}") from exc
+            rows.append((word, frequency))
 
-    def load_bigrams(self, path: str) -> int:
-        rows = load_bigrams(path)
-        new_trie = Trie()
-        for first, second, frequency in rows:
-            new_trie.insert(first + BIGRAM_SEPARATOR + second, frequency)
-        self.bigram_trie = new_trie
+        self.trie = Trie()
+        for word, frequency in rows:
+            self.trie.insert(word, frequency)
         return len(rows)
 
     # ------------------------------------------------------------------
@@ -138,19 +252,16 @@ class WordFinder:
         return self.trie.delete(normalized)
 
     def learn(self, word: str, delta: int = 1) -> bool:
-        """Increase the frequency of *word* (add it if it is new)."""
+        """Increase a word's frequency, adding the word if necessary."""
         normalized = normalize_word(word)
         if not normalized or delta <= 0:
             return False
-        if self.trie.increment(normalized, delta):
-            return True
-        self.trie.insert(normalized, delta)
+        if not self.trie.increment(normalized, delta):
+            self.trie.insert(normalized, delta)
         return True
 
     def clear(self) -> None:
         self.trie.clear()
-        if self.bigram_trie is not None:
-            self.bigram_trie.clear()
 
     # ------------------------------------------------------------------
     # Queries
@@ -175,11 +286,7 @@ class WordFinder:
         return self.trie.top_k(normalized, k)
 
     def suggest(self, word: str, k: int = 10) -> List[Suggestion]:
-        """Return distance-one corrections for an unknown *word*.
-
-        If the word is already in the dictionary an empty list is returned;
-        the CLI reports that fact separately.
-        """
+        """Return distance-one corrections for an unknown word."""
         normalized = normalize_word(word)
         if not normalized or self.trie.contains(normalized):
             return []
@@ -190,14 +297,12 @@ class WordFinder:
         seen: List[str] = []
         results: List[Suggestion] = []
         for candidate in edits1(normalized, alphabet):
-            # ``seen`` is a plain array.  Candidate sets are small (at most a
-            # few hundred strings), so a linear membership test is fine and it
-            # avoids relying on a ready-made hash set.
+            # A plain list is enough: a query produces only a few candidates.
             if candidate in seen:
                 continue
             seen.append(candidate)
             frequency = self.trie.frequency(candidate)
-            if frequency > 0:
+            if frequency:
                 results.append((candidate, frequency))
         results.sort(key=lambda item: (-item[1], item[0]))
         return results[:k]
@@ -205,11 +310,7 @@ class WordFinder:
     def suggest_distance2(
         self, word: str, k: int = 10, max_distance: int = 2
     ) -> List[DistanceSuggestion]:
-        """Return corrections within Levenshtein distance *max_distance*.
-
-        The optional bonus feature uses a dynamic-programming row that is
-        evaluated while traversing the trie.
-        """
+        """Return corrections within Levenshtein distance *max_distance*."""
         normalized = normalize_word(word)
         if not normalized or self.trie.contains(normalized):
             return []
@@ -217,44 +318,11 @@ class WordFinder:
         results.sort(key=lambda item: (item[2], -item[1], item[0]))
         return results[:k]
 
-    def next_words(self, word: str, k: int = 10) -> List[Suggestion]:
-        """Return likely next words based on bigram counts."""
-        normalized = normalize_word(word)
-        if not normalized or self.bigram_trie is None:
-            return []
-        prefix = normalized + BIGRAM_SEPARATOR
-        pairs = self.bigram_trie.collect(prefix)
-        results: List[Suggestion] = []
-        for key, frequency in pairs:
-            _first, second = split_bigram_key(key)
-            if second:
-                results.append((second, frequency))
-        results.sort(key=lambda item: (-item[1], item[0]))
-        return results[:k]
-
     # ------------------------------------------------------------------
     # Introspection
     # ------------------------------------------------------------------
     def stats(self) -> dict:
-        result = self.trie.stats()
-        if self.bigram_trie is not None:
-            bigram_stats = self.bigram_trie.stats()
-            result["bigram_pairs"] = bigram_stats["words"]
-            result["bigram_nodes"] = bigram_stats["nodes"]
-            result["bigram_total"] = bigram_stats["total_frequency"]
-        else:
-            result["bigram_pairs"] = 0
-            result["bigram_nodes"] = 0
-            result["bigram_total"] = 0
-        return result
+        return self.trie.stats()
 
     def validate(self) -> List[str]:
-        errors = self.trie.validate()
-        if self.bigram_trie is not None:
-            errors.extend(
-                "bigram trie: " + error for error in self.bigram_trie.validate()
-            )
-        return errors
-
-    def __len__(self) -> int:
-        return self.trie.word_count
+        return self.trie.validate()

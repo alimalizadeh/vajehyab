@@ -10,7 +10,12 @@ from vajehyab.trie import Trie
 def child_chars(trie: Trie, prefix: str = "") -> list[str]:
     node = trie.find_node(prefix)
     assert node is not None
-    return [link.char for link in node.iter_children()]
+    chars = []
+    link = node.children
+    while link is not None:
+        chars.append(link.char)
+        link = link.next
+    return chars
 
 
 class TrieBasicTests(unittest.TestCase):
@@ -23,7 +28,7 @@ class TrieBasicTests(unittest.TestCase):
         self.assertEqual(trie.frequency("سلام"), 0)
         self.assertEqual(trie.count_prefix(""), 0)
         self.assertEqual(trie.count_prefix("س"), 0)
-        self.assertEqual(trie.collect(""), [])
+        self.assertEqual(list(trie.iter_words()), [])
         self.assertEqual(trie.top_k("", 10), [])
         self.assertFalse(trie.delete("سلام"))
         self.assertEqual(trie.validate(), [])
@@ -93,16 +98,19 @@ class TrieBasicTests(unittest.TestCase):
         trie.insert("پ", 5)
         self.assertEqual(trie.top_k("", 3), [("ا", 5), ("ب", 5), ("پ", 5)])
 
-    def test_collect_and_iter_words(self) -> None:
+    def test_iter_words(self) -> None:
         trie = Trie()
         for word, frequency in [("ساختار", 2), ("ساختن", 3), ("سلام", 1)]:
             trie.insert(word, frequency)
-        collected = sorted(trie.collect("ساخت"))
-        self.assertEqual(collected, [("ساختار", 2), ("ساختن", 3)])
+        self.assertEqual(
+            list(trie.iter_words("ساخت")),
+            [("ساختار", 2), ("ساختن", 3)],
+        )
         self.assertEqual(
             list(trie.iter_words()),
             [("ساختار", 2), ("ساختن", 3), ("سلام", 1)],
         )
+        self.assertEqual(list(trie.iter_words("ناموجود")), [])
 
     def test_delete_word(self) -> None:
         trie = Trie()
@@ -138,22 +146,12 @@ class TrieBasicTests(unittest.TestCase):
         self.assertEqual(trie.word_count, 1)
         self.assertEqual(trie.validate(), [])
 
-    def test_set_frequency_and_increment(self) -> None:
+    def test_increment_frequency(self) -> None:
         trie = Trie()
         trie.insert("سلام", 2)
-        self.assertTrue(trie.set_frequency("سلام", 10))
-        self.assertEqual(trie.frequency("سلام"), 10)
         self.assertTrue(trie.increment("سلام", 5))
-        self.assertEqual(trie.frequency("سلام"), 15)
+        self.assertEqual(trie.frequency("سلام"), 7)
         self.assertFalse(trie.increment("ناموجود", 1))
-        self.assertFalse(trie.set_frequency("سلام", 0))
-        self.assertFalse(trie.contains("سلام"))
-        self.assertEqual(trie.validate(), [])
-
-    def test_set_frequency_creates_word(self) -> None:
-        trie = Trie()
-        self.assertTrue(trie.set_frequency("تازه", 7))
-        self.assertEqual(trie.frequency("تازه"), 7)
         self.assertEqual(trie.validate(), [])
 
     def test_clear(self) -> None:

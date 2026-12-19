@@ -1,16 +1,9 @@
-"""A prefix tree (trie) whose children are sorted linked lists.
+"""Trie with children stored in a sorted singly linked list.
 
-The project rules forbid using a ready-made hash table for the primary data
-structure.  Therefore every node stores the head of a singly linked list of
-:class:`ChildLink` objects.  The list is kept sorted by Unicode code point,
-which also gives deterministic iteration and a stable lexicographic order.
-
-Complexities (L = word length, D = maximum number of children of a node):
-
-* insert / search / delete : O(L * D)
-* prefix count              : O(L) because every node stores ``subtree_count``
-* collect a prefix subtree  : O(L + S), S = number of nodes in that subtree
-* top-k completion          : O(L + S + m log m), m = words in the subtree
+The main data structure does not use a ready-made hash table.  Every node
+keeps ``subtree_count`` so prefix counting only walks the prefix and reads a
+counter, and ``frequency`` on the terminal node so top-k completion can rank
+words.
 """
 
 from __future__ import annotations
@@ -19,7 +12,7 @@ from typing import Iterator, List, Tuple
 
 
 class ChildLink:
-    """One edge in the sorted linked list of a trie node."""
+    """One edge in the linked list of children."""
 
     __slots__ = ("char", "node", "next")
 
@@ -30,13 +23,6 @@ class ChildLink:
 
 
 class TrieNode:
-    """A trie node.
-
-    ``subtree_count`` is the number of distinct dictionary words in the
-    subtree rooted at this node.  It makes ``count_prefix`` a simple O(L)
-    operation instead of a full subtree traversal.
-    """
-
     __slots__ = ("children", "is_word", "frequency", "subtree_count")
 
     def __init__(self) -> None:
@@ -45,129 +31,89 @@ class TrieNode:
         self.frequency = 0
         self.subtree_count = 0
 
-    def iter_children(self) -> Iterator[ChildLink]:
-        link = self.children
-        while link is not None:
-            yield link
-            link = link.next
-
 
 class Trie:
-    """Persian word-frequency trie with sorted linked-list children."""
-
     def __init__(self) -> None:
         self.root = TrieNode()
         self._word_count = 0
         self._node_count = 1
         self._total_frequency = 0
-        self._alphabet: List[str] = []  # sorted array, used by the spelling generator
+        self._alphabet: List[str] = []
 
     # ------------------------------------------------------------------
-    # Basic child-list operations
+    # Linked-list helpers
     # ------------------------------------------------------------------
     @staticmethod
     def _find_link(node: TrieNode, char: str) -> ChildLink | None:
         link = node.children
-        while link is not None:
-            if link.char == char:
-                return link
-            if link.char > char:
-                return None  # the list is sorted; the character is absent
+        while link is not None and link.char < char:
             link = link.next
+        if link is not None and link.char == char:
+            return link
         return None
 
-    def _find_or_create_child(self, node: TrieNode, char: str) -> Tuple[ChildLink, bool]:
-        """Return (link, created) for *char*, inserting in sorted order."""
-        current = node.children
-        previous: ChildLink | None = None
-        while current is not None and current.char < char:
-            previous = current
-            current = current.next
-
-        if current is not None and current.char == char:
-            return current, False
-
+    def _add_child(self, node: TrieNode, char: str) -> ChildLink:
+        """Create a child link in sorted position."""
         new_link = ChildLink(char, TrieNode())
-        new_link.next = current
-        if previous is None:
+        if node.children is None or char < node.children.char:
+            new_link.next = node.children
             node.children = new_link
         else:
+            previous = node.children
+            while previous.next is not None and previous.next.char < char:
+                previous = previous.next
+            new_link.next = previous.next
             previous.next = new_link
         self._node_count += 1
-        self._add_to_alphabet(char)
-        return new_link, True
+        if char not in self._alphabet:
+            self._alphabet.append(char)
+        return new_link
 
     @staticmethod
-    def _remove_child(node: TrieNode, char: str) -> bool:
-        current = node.children
-        previous: ChildLink | None = None
-        while current is not None and current.char != char:
-            previous = current
-            current = current.next
-        if current is None:
-            return False
-        if previous is None:
-            node.children = current.next
-        else:
-            previous.next = current.next
-        current.next = None
-        return True
-
-    def _add_to_alphabet(self, char: str) -> None:
-        """Insert *char* into the sorted alphabet array if it is new."""
-        low, high = 0, len(self._alphabet)
-        while low < high:
-            middle = (low + high) // 2
-            if self._alphabet[middle] < char:
-                low = middle + 1
-            else:
-                high = middle
-        if low < len(self._alphabet) and self._alphabet[low] == char:
+    def _remove_child(node: TrieNode, char: str) -> None:
+        link = node.children
+        previous = None
+        while link is not None and link.char != char:
+            previous = link
+            link = link.next
+        if link is None:
             return
-        self._alphabet.insert(low, char)
+        if previous is None:
+            node.children = link.next
+        else:
+            previous.next = link.next
 
     # ------------------------------------------------------------------
-    # Public operations
+    # Core operations
     # ------------------------------------------------------------------
     def insert(self, word: str, frequency: int = 1) -> bool:
-        """Insert *word* or add *frequency* to an existing word.
-
-        Returns ``True`` when a new terminal node was created.
-        """
+        """Insert a word, or add *frequency* to an existing word."""
         if not word:
             raise ValueError("واژه نمی‌تواند خالی باشد")
         if frequency <= 0:
             raise ValueError("بسامد باید بزرگ‌تر از صفر باشد")
-        return self._insert_recursive(self.root, word, 0, frequency)
 
-    def _insert_recursive(
-        self, node: TrieNode, word: str, index: int, frequency: int
-    ) -> bool:
-        """Insert recursively and update subtree counts on the way back up.
+        node = self.root
+        path = [node]
+        for char in word:
+            link = self._find_link(node, char)
+            if link is None:
+                link = self._add_child(node, char)
+            node = link.node
+            path.append(node)
 
-        Recursion is used instead of a ready-made stack.  Every node on the
-        path increments ``subtree_count`` exactly once when the word is new.
-        """
-        if index == len(word):
-            if node.is_word:
-                node.frequency += frequency
-                self._total_frequency += frequency
-                return False
+        is_new = not node.is_word
+        if is_new:
             node.is_word = True
-            node.frequency = frequency
-            node.subtree_count += 1  # the new word counts itself
             self._word_count += 1
-            self._total_frequency += frequency
-            return True
-
-        link, _created = self._find_or_create_child(node, word[index])
-        inserted = self._insert_recursive(link.node, word, index + 1, frequency)
-        if inserted:
             node.subtree_count += 1
-        return inserted
+            for parent in path[:-1]:
+                parent.subtree_count += 1
+        node.frequency += frequency
+        self._total_frequency += frequency
+        return is_new
 
     def increment(self, word: str, delta: int = 1) -> bool:
-        """Add *delta* to the frequency of an existing word."""
         if delta <= 0:
             raise ValueError("مقدار افزایش باید مثبت باشد")
         node = self.find_node(word)
@@ -177,27 +123,7 @@ class Trie:
         self._total_frequency += delta
         return True
 
-    def set_frequency(self, word: str, frequency: int) -> bool:
-        """Set the exact frequency of *word*.
-
-        A frequency of zero deletes the word.  Returns ``True`` if the word is
-        present after the operation.
-        """
-        if frequency < 0:
-            raise ValueError("بسامد نمی‌تواند منفی باشد")
-        if frequency == 0:
-            self.delete(word)
-            return False
-        node = self.find_node(word)
-        if node is None or not node.is_word:
-            self.insert(word, frequency)
-            return True
-        self._total_frequency += frequency - node.frequency
-        node.frequency = frequency
-        return True
-
     def find_node(self, prefix: str) -> TrieNode | None:
-        """Return the node reached by *prefix*, or ``None``."""
         node = self.root
         for char in prefix:
             link = self._find_link(node, char)
@@ -208,112 +134,75 @@ class Trie:
 
     def contains(self, word: str) -> bool:
         node = self.find_node(word)
-        return bool(node is not None and node.is_word)
+        return node is not None and node.is_word
 
     def frequency(self, word: str) -> int:
         node = self.find_node(word)
-        if node is None or not node.is_word:
-            return 0
-        return node.frequency
+        return node.frequency if node is not None and node.is_word else 0
 
-    def count_prefix(self, prefix: str) -> int:
-        """Number of distinct words that start with *prefix*."""
-        if prefix == "":
+    def count_prefix(self, prefix: str = "") -> int:
+        if not prefix:
             return self._word_count
         node = self.find_node(prefix)
-        return 0 if node is None else node.subtree_count
+        return node.subtree_count if node is not None else 0
 
-    def collect(self, prefix: str = "") -> List[Tuple[str, int]]:
-        """Return all (word, frequency) pairs under *prefix*."""
+    def iter_words(self, prefix: str = "") -> Iterator[Tuple[str, int]]:
         node = self.find_node(prefix)
         if node is None:
-            return []
-        output: List[Tuple[str, int]] = []
-        self._collect_recursive(node, prefix, output)
-        return output
+            return
 
-    def _collect_recursive(
-        self,
-        node: TrieNode,
-        prefix: str,
-        output: List[Tuple[str, int]],
-    ) -> None:
-        if node.is_word:
-            output.append((prefix, node.frequency))
-        link = node.children
-        while link is not None:
-            self._collect_recursive(link.node, prefix + link.char, output)
-            link = link.next
+        def walk(current: TrieNode, text: str) -> Iterator[Tuple[str, int]]:
+            if current.is_word:
+                yield text, current.frequency
+            link = current.children
+            while link is not None:
+                yield from walk(link.node, text + link.char)
+                link = link.next
+
+        yield from walk(node, prefix)
 
     def top_k(self, prefix: str = "", k: int = 10) -> List[Tuple[str, int]]:
-        """Return the *k* most frequent words under *prefix*.
-
-        Ties are broken lexicographically by Unicode code point so that the
-        output is deterministic.
-        """
         if k <= 0:
             return []
-        results = self.collect(prefix)
-        results.sort(key=lambda item: (-item[1], item[0]))
-        return results[:k]
-
-    def iter_words(self) -> Iterator[Tuple[str, int]]:
-        """Yield every (word, frequency) pair in lexicographic order."""
-        yield from self._iter_words_recursive(self.root, "")
-
-    def _iter_words_recursive(
-        self, node: TrieNode, prefix: str
-    ) -> Iterator[Tuple[str, int]]:
-        if node.is_word:
-            yield prefix, node.frequency
-        link = node.children
-        while link is not None:
-            yield from self._iter_words_recursive(link.node, prefix + link.char)
-            link = link.next
+        result = list(self.iter_words(prefix))
+        result.sort(key=lambda item: (-item[1], item[0]))
+        return result[:k]
 
     def delete(self, word: str) -> bool:
-        """Delete *word* and prune nodes that become useless."""
+        """Delete a word and prune nodes that are no longer needed."""
         if not word:
             return False
-        if not self._delete_recursive(self.root, word, 0):
-            return False
-        self.root.subtree_count -= 1
-        return True
 
-    def _delete_recursive(self, node: TrieNode, word: str, index: int) -> bool:
-        """Delete recursively and prune empty nodes on the way back up."""
-        if index == len(word):
-            if not node.is_word:
+        node = self.root
+        edges: List[Tuple[TrieNode, ChildLink]] = []
+        for char in word:
+            link = self._find_link(node, char)
+            if link is None:
                 return False
-            frequency = node.frequency
-            node.is_word = False
-            node.frequency = 0
-            self._word_count -= 1
-            self._total_frequency -= frequency
-            return True
+            edges.append((node, link))
+            node = link.node
 
-        link = self._find_link(node, word[index])
-        if link is None:
-            return False
-        if not self._delete_recursive(link.node, word, index + 1):
+        if not node.is_word:
             return False
 
-        link.node.subtree_count -= 1
-        if not link.node.is_word and link.node.children is None:
-            self._remove_child(node, link.char)
-            self._node_count -= 1
+        self._total_frequency -= node.frequency
+        self._word_count -= 1
+        node.is_word = False
+        node.frequency = 0
+        self.root.subtree_count -= 1
+
+        for parent, link in reversed(edges):
+            link.node.subtree_count -= 1
+            if not link.node.is_word and link.node.children is None:
+                self._remove_child(parent, link.char)
+                self._node_count -= 1
         return True
 
     def clear(self) -> None:
-        """Remove every word from the trie."""
-        self.root = TrieNode()
-        self._word_count = 0
-        self._node_count = 1
-        self._total_frequency = 0
-        self._alphabet = []
+        self.__init__()
 
     # ------------------------------------------------------------------
-    # Introspection and validation
+    # Statistics, validation and fuzzy search
     # ------------------------------------------------------------------
     @property
     def word_count(self) -> int:
@@ -329,8 +218,7 @@ class Trie:
 
     @property
     def alphabet(self) -> List[str]:
-        """Sorted array of all characters ever inserted into this trie."""
-        return list(self._alphabet)
+        return sorted(self._alphabet)
 
     def stats(self) -> dict:
         return {
@@ -341,108 +229,82 @@ class Trie:
         }
 
     def validate(self) -> List[str]:
-        """Check invariants and return a list of human-readable errors.
-
-        This method is intentionally independent from the normal operations so
-        that tests can detect subtle bookkeeping mistakes.
-        """
+        """Return a list of invariant violations (empty means healthy)."""
         errors: List[str] = []
 
         def walk(node: TrieNode, path: str) -> Tuple[int, int, int]:
-            count = 1 if node.is_word else 0
-            total_frequency = node.frequency if node.is_word else 0
+            words = 1 if node.is_word else 0
+            total = node.frequency if node.is_word else 0
             nodes = 1
             if node.is_word and node.frequency <= 0:
-                errors.append(f"terminals must have positive frequency: {path!r}")
-            if not node.is_word and node.frequency != 0:
-                errors.append(f"non-terminal has frequency: {path!r}")
+                errors.append(f"frequency must be positive: {path!r}")
+            if not node.is_word and node.frequency:
+                errors.append(f"non-terminal frequency: {path!r}")
 
-            previous: str | None = None
+            previous = None
             link = node.children
             while link is not None:
-                if previous is not None and not (previous < link.char):
-                    errors.append(
-                        f"children out of order under {path!r}: "
-                        f"{previous!r} then {link.char!r}"
-                    )
-                if link.char == "":
-                    errors.append(f"empty child character under {path!r}")
-                child_count, child_frequency, child_nodes = walk(
+                if previous is not None and previous >= link.char:
+                    errors.append(f"children out of order under {path!r}")
+                child_words, child_total, child_nodes = walk(
                     link.node, path + link.char
                 )
-                count += child_count
-                total_frequency += child_frequency
+                words += child_words
+                total += child_total
                 nodes += child_nodes
                 previous = link.char
                 link = link.next
 
-            if node.subtree_count != count:
+            if node.subtree_count != words:
                 errors.append(
                     f"subtree_count mismatch at {path!r}: "
-                    f"stored={node.subtree_count}, actual={count}"
+                    f"{node.subtree_count} != {words}"
                 )
-            return count, total_frequency, nodes
+            return words, total, nodes
 
-        root_count, root_frequency, counted_nodes = walk(self.root, "")
-        if root_count != self._word_count:
-            errors.append(
-                f"word_count mismatch: stored={self._word_count}, actual={root_count}"
-            )
-        if root_frequency != self._total_frequency:
-            errors.append(
-                "total_frequency mismatch: "
-                f"stored={self._total_frequency}, actual={root_frequency}"
-            )
-        if counted_nodes != self._node_count:
-            errors.append(
-                f"node_count mismatch: stored={self._node_count}, actual={counted_nodes}"
-            )
+        words, total, nodes = walk(self.root, "")
+        if words != self._word_count:
+            errors.append("word_count mismatch")
+        if total != self._total_frequency:
+            errors.append("total_frequency mismatch")
+        if nodes != self._node_count:
+            errors.append("node_count mismatch")
         return errors
 
-    def fuzzy_search(self, word: str, max_distance: int = 2) -> List[Tuple[str, int, int]]:
-        """Find dictionary words within Levenshtein distance *max_distance*.
-
-        This is the optional distance-2 feature.  The dynamic-programming row
-        is computed while walking the trie, so only subtrees that can still be
-        within the allowed distance are visited.  Returns (word, frequency,
-        distance) tuples.
-        """
+    def fuzzy_search(
+        self, word: str, max_distance: int = 2
+    ) -> List[Tuple[str, int, int]]:
+        """Return (word, frequency, distance) within Levenshtein distance."""
         if max_distance < 0:
             raise ValueError("فاصله نمی‌تواند منفی باشد")
         if not word:
             return []
 
         results: List[Tuple[str, int, int]] = []
-        # Row for the empty prefix: distance from "" to each prefix of word.
-        initial_row = list(range(len(word) + 1))
+        first_row = list(range(len(word) + 1))
 
-        def recurse(
-            node: TrieNode, previous_row: List[int], char: str, prefix: str
+        def walk(
+            node: TrieNode, previous: List[int], char: str, prefix: str
         ) -> None:
-            columns = len(word) + 1
-            current_row = [previous_row[0] + 1]
-            for column in range(1, columns):
-                insert_cost = current_row[column - 1] + 1
-                delete_cost = previous_row[column] + 1
-                replace_cost = previous_row[column - 1] + (
-                    0 if word[column - 1] == char else 1
+            current = [previous[0] + 1]
+            for column in range(1, len(word) + 1):
+                current.append(
+                    min(
+                        current[column - 1] + 1,
+                        previous[column] + 1,
+                        previous[column - 1] + (word[column - 1] != char),
+                    )
                 )
-                current_row.append(min(insert_cost, delete_cost, replace_cost))
-
-            if node.is_word and current_row[-1] <= max_distance:
-                results.append((prefix, node.frequency, current_row[-1]))
-
-            # If even the best cell in this row is too large, no descendant can
-            # improve it (all costs are non-negative).
-            if min(current_row) <= max_distance:
+            if node.is_word and current[-1] <= max_distance:
+                results.append((prefix, node.frequency, current[-1]))
+            if min(current) <= max_distance:
                 link = node.children
                 while link is not None:
-                    recurse(link.node, current_row, link.char, prefix + link.char)
+                    walk(link.node, current, link.char, prefix + link.char)
                     link = link.next
 
         link = self.root.children
         while link is not None:
-            recurse(link.node, initial_row, link.char, link.char)
+            walk(link.node, first_row, link.char, link.char)
             link = link.next
-
         return results

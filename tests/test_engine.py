@@ -121,24 +121,6 @@ class WordFinderTests(unittest.TestCase):
         self.assertFalse(finder.contains("کتاب"))
         self.assertFalse(finder.remove_word("کتاب"))
 
-    def test_bigrams(self) -> None:
-        finder = WordFinder()
-        finder.load_text(
-            "سلام دنیا. سلام دنیا. سلام کشور.",
-            build_bigrams=True,
-        )
-        self.assertEqual(
-            finder.next_words("سلام", 5),
-            [("دنیا", 2), ("کشور", 1)],
-        )
-        self.assertEqual(finder.next_words("ناموجود", 5), [])
-        self.assertEqual(finder.validate(), [])
-
-    def test_bigrams_are_optional(self) -> None:
-        finder = WordFinder()
-        finder.load_text("سلام دنیا")
-        self.assertEqual(finder.next_words("سلام"), [])
-
     def test_clear(self) -> None:
         finder = self.make_finder()
         finder.clear()
@@ -182,18 +164,6 @@ class PersistenceTests(unittest.TestCase):
             finder = WordFinder()
             with self.assertRaises(ValueError):
                 finder.load_frequencies(str(path))
-
-    def test_bigram_save_and_load(self) -> None:
-        finder = WordFinder()
-        finder.load_text("سلام دنیا. سلام دنیا.", build_bigrams=True)
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "bigrams.tsv"
-            count = finder.save_bigrams(str(path))
-            self.assertEqual(count, 2)
-            restored = WordFinder()
-            restored.load_bigrams(str(path))
-            self.assertEqual(restored.next_words("سلام"), [("دنیا", 2)])
-            self.assertEqual(restored.next_words("دنیا"), [("سلام", 1)])
 
 
 if __name__ == "__main__":

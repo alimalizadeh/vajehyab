@@ -7,9 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vajehyab.cli import CommandProcessor
-from vajehyab.engine import WordFinder
-from vajehyab.utils import format_number
+from main import CommandProcessor, split_command_line
+from vajehyab.engine import WordFinder, format_number
 
 
 class CommandProcessorTests(unittest.TestCase):
@@ -93,22 +92,22 @@ class CommandProcessorTests(unittest.TestCase):
         self.assertFalse(keep)
 
     def test_parse_quoted_windows_path(self) -> None:
-        tokens = CommandProcessor._parse('load "C:\\A B\\freq.tsv"')
+        tokens = split_command_line('load "C:\\A B\\freq.tsv"')
         self.assertEqual(tokens, ["load", "C:\\A B\\freq.tsv"])
 
     def test_parse_persian_quotes(self) -> None:
-        tokens = CommandProcessor._parse("complete «ساخت» 3")
+        tokens = split_command_line("complete «ساخت» 3")
         self.assertEqual(tokens, ["complete", "ساخت", "3"])
 
-    def test_load_corpus_and_next(self) -> None:
+    def test_load_corpus(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "corpus.txt"
             path.write_text("سلام دنیا. سلام دنیا. سلام کشور.", encoding="utf-8")
-            _keep, text = self.run_command(f'load-corpus "{path}" --bigrams')
+            self.run_command("reset")
+            _keep, text = self.run_command(f'load-corpus "{path}"')
             self.assertIn("پیکره بارگذاری شد", text)
-            _keep, text = self.run_command("next سلام 5")
-            self.assertIn("دنیا", text)
-            self.assertIn(format_number(2), text)
+            _keep, text = self.run_command("stats")
+            self.assertIn(f"تعداد واژه‌ها: {format_number(3)}", text)
 
     def test_save_and_load(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

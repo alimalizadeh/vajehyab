@@ -360,13 +360,13 @@
       <span class="badge">Python 3.10+</span>
       <span class="badge">بدون کتابخانه‌ی بیرونی</span>
       <span class="badge">Trie با لیست پیوندی مرتب</span>
-      <span class="badge">۷۶ آزمون واحد</span>
+      <span class="badge">۷۰ آزمون واحد</span>
     </div>
     <div class="meta">
       دانشجو: …………………………………… &nbsp; | &nbsp; شماره‌ی دانشجویی: …………………<br>
       استاد: حامد تبریزی‌چی
     </div>
-    <div class="footer"><span>واژه‌یاب</span><span>۱ / ۱۲</span></div>
+    <div class="footer"><span>واژه‌یاب</span><span>۱ / ۱۱</span></div>
   </section>
 
   <!-- 2 -->
@@ -401,15 +401,14 @@
           </ul>
         </div>
         <div class="card amber">
-          <h3>دو ویژگی امتیازی</h3>
+          <h3>ویژگی امتیازی</h3>
           <ul>
             <li>پیشنهاد فاصله‌ی ۲ (+۰٫۵)</li>
-            <li>پیشنهاد واژه‌ی بعدی با جفت‌واژه (+۲٫۰)</li>
           </ul>
         </div>
       </div>
     </div>
-    <div class="footer"><span>واژه‌یاب</span><span>۲ / ۱۲</span></div>
+    <div class="footer"><span>واژه‌یاب</span><span>۲ / ۱۱</span></div>
   </section>
 
   <!-- 3 -->
@@ -441,7 +440,7 @@
           <li>پیمایش کاراکتربه‌کاراکتر و اشتراک پیشوندها</li>
           <li>لیست پیوندی، جایگزین جدول درهم‌سازی آماده است</li>
           <li>مرتب بر اساس <strong>نقطه‌ی کد یونیکد</strong> ← خروجی قطعی</li>
-          <li><code>subtree_count</code> شمارش پیشوند را <code>O(L)</code> می‌کند</li>
+          <li><code>subtree_count</code> شمارش پیشوند را بدون پیمایش زیردرخت ممکن می‌کند</li>
         </ul>
         <pre><span class="a">class</span> TrieNode:
     __slots__ = ("children", "is_word",
@@ -451,7 +450,7 @@
     __slots__ = ("char", "node", "next")</pre>
       </div>
     </div>
-    <div class="footer"><span>واژه‌یاب</span><span>۳ / ۱۲</span></div>
+    <div class="footer"><span>واژه‌یاب</span><span>۳ / ۱۱</span></div>
   </section>
 
   <!-- 4 -->
@@ -489,7 +488,7 @@
         </div>
       </div>
     </div>
-    <div class="footer"><span>واژه‌یاب</span><span>۴ / ۱۲</span></div>
+    <div class="footer"><span>واژه‌یاب</span><span>۴ / ۱۱</span></div>
   </section>
 
   <!-- 5 -->
@@ -500,22 +499,20 @@
       <div>
         <h3>درج و به‌روزرسانی بسامد</h3>
         <pre><span class="a">def</span> insert(word, frequency=1):
-    <span class="a">return</span> _insert(root, word, 0, frequency)
-
-<span class="a">def</span> _insert(node, word, i, frequency):
-    <span class="a">if</span> i == len(word):
-        <span class="a">if</span> node.is_word:
-            node.frequency += frequency
-            <span class="a">return</span> <span class="a">False</span>
+    node = root
+    path = [node]
+    <span class="a">for</span> char <span class="a">in</span> word:
+        link = find_or_create_sorted_child(node, char)
+        node = link.node
+        path.append(node)
+    is_new = <span class="a">not</span> node.is_word
+    <span class="a">if</span> is_new:
         node.is_word = <span class="a">True</span>
-        node.frequency = frequency
         node.subtree_count += 1
-        <span class="a">return</span> <span class="a">True</span>
-    link = find_or_create_sorted_child(node, word[i])
-    <span class="a">if</span> _insert(link.node, word, i+1, frequency):
-        node.subtree_count += 1
-        <span class="a">return</span> <span class="a">True</span>
-    <span class="a">return</span> <span class="a">False</span></pre>
+        <span class="a">for</span> parent <span class="a">in</span> path[:-1]:
+            parent.subtree_count += 1
+    node.frequency += frequency
+    <span class="a">return</span> is_new</pre>
       </div>
       <div>
         <h3>حذف با هرس</h3>
@@ -535,7 +532,7 @@
         </p>
       </div>
     </div>
-    <div class="footer"><span>واژه‌یاب</span><span>۵ / ۱۲</span></div>
+    <div class="footer"><span>واژه‌یاب</span><span>۵ / ۱۱</span></div>
   </section>
 
   <!-- 6 -->
@@ -571,7 +568,7 @@
         </p>
       </div>
     </div>
-    <div class="footer"><span>واژه‌یاب</span><span>۶ / ۱۲</span></div>
+    <div class="footer"><span>واژه‌یاب</span><span>۶ / ۱۱</span></div>
   </section>
 
   <!-- 7 -->
@@ -600,7 +597,7 @@
 ۱. ساختن <span class="g">(بسامد ۲۱)</span>
 ۲. ساختمان <span class="g">(بسامد ۱۵)</span></div>
     </div>
-    <div class="footer"><span>واژه‌یاب</span><span>۷ / ۱۲</span></div>
+    <div class="footer"><span>واژه‌یاب</span><span>۷ / ۱۱</span></div>
   </section>
 
   <!-- 8 -->
@@ -640,47 +637,10 @@
 ۴. ساخته <span class="g">(فاصله ۲)</span></div>
       </div>
     </div>
-    <div class="footer"><span>واژه‌یاب</span><span>۸ / ۱۲</span></div>
+    <div class="footer"><span>واژه‌یاب</span><span>۸ / ۱۱</span></div>
   </section>
 
   <!-- 9 -->
-  <section class="slide">
-    <div class="kicker">ویژگی امتیازی +۲٫۰</div>
-    <h2>پیشنهاد واژه‌ی بعدی با جفت‌واژه</h2>
-    <div class="grid-2">
-      <div>
-        <h3>ایده</h3>
-        <ul>
-          <li>هر دو واژه‌ی مجاور در پیکره یک جفت‌واژه است</li>
-          <li>کلید: <code>w1 + "\x00" + w2</code></li>
-          <li>درخت پیشوندی دوم ← بدون جدول درهم‌سازی</li>
-          <li>پیشوند <code>w1 + "\x00"</code> را پیمایش کن</li>
-        </ul>
-        <div class="formula" style="margin-top:18px">
-          زمان: <code>O(L + S + m log m)</code>
-        </div>
-        <p class="small muted">
-          درخت جفت‌واژه اختیاری است؛ اگر حافظه مهم باشد با <code>--bigrams</code> خاموش می‌ماند.
-        </p>
-      </div>
-      <div>
-        <div class="demo"><span class="y">&gt; next ساختار 4</span>
-واژه‌های بعدی پیشنهادی پس از «ساختار»:
-۱. داده <span class="g">(بسامد ۶۰)</span>
-۲. کارامد <span class="g">(بسامد ۷)</span>
-
-<span class="y">&gt; stats</span>
-تعداد جفت‌واژه‌ها: ۲۶۴
-گره‌های درخت جفت‌واژه: ۱٬۸۴۳</div>
-        <p class="small muted" style="margin-top:10px">
-          مثال: جمله‌ی «ساختار داده» پرتکرار است ← «داده» پیشنهاد اول است.
-        </p>
-      </div>
-    </div>
-    <div class="footer"><span>واژه‌یاب</span><span>۹ / ۱۲</span></div>
-  </section>
-
-  <!-- 10 -->
   <section class="slide">
     <div class="kicker">یادگیری و ماندگاری</div>
     <h2>انتخاب کاربر، درخت را تغییر می‌دهد</h2>
@@ -715,15 +675,15 @@
     <div class="big-quote" style="margin-top:24px; font-size:18px">
       نتیجه: تجربه‌ی کاربر روی ترتیب تکمیل خودکار اثر می‌گذارد و بین اجراها ماندگار است.
     </div>
-    <div class="footer"><span>واژه‌یاب</span><span>۱۰ / ۱۲</span></div>
+    <div class="footer"><span>واژه‌یاب</span><span>۹ / ۱۱</span></div>
   </section>
 
-  <!-- 11 -->
+  <!-- 10 -->
   <section class="slide">
     <div class="kicker">اعتبارسنجی</div>
     <h2>آزمون‌ها و اندازه‌گیری تجربی</h2>
     <div class="kpi">
-      <div><strong>۷۶</strong><span>آزمون واحد</span></div>
+      <div><strong>۷۰</strong><span>آزمون واحد</span></div>
       <div><strong>۱۰٬۰۰۰</strong><span>واژه در آزمون فشار</span></div>
       <div><strong>۱۰۰٬۰۰۰</strong><span>واژه در بنچمارک</span></div>
       <div><strong>۰٫۰۶s</strong><span>زمان کل آزمون‌ها</span></div>
@@ -733,10 +693,10 @@
         <table>
           <thead><tr><th class="n">واژه</th><th class="n">ساخت (s)</th><th class="n">حافظه (MB)</th><th class="n">جست‌وجو (µs)</th></tr></thead>
           <tbody>
-            <tr><td class="n">1,000</td><td class="n">0.010</td><td class="n">0.17</td><td class="n">1.79</td></tr>
-            <tr><td class="n">10,000</td><td class="n">0.111</td><td class="n">1.72</td><td class="n">2.31</td></tr>
-            <tr><td class="n">50,000</td><td class="n">0.592</td><td class="n">8.59</td><td class="n">2.78</td></tr>
-            <tr><td class="n">100,000</td><td class="n">1.237</td><td class="n">17.17</td><td class="n">3.37</td></tr>
+            <tr><td class="n">1,000</td><td class="n">0.010</td><td class="n">0.17</td><td class="n">1.70</td></tr>
+            <tr><td class="n">10,000</td><td class="n">0.102</td><td class="n">1.72</td><td class="n">2.00</td></tr>
+            <tr><td class="n">50,000</td><td class="n">0.542</td><td class="n">8.59</td><td class="n">2.51</td></tr>
+            <tr><td class="n">100,000</td><td class="n">1.151</td><td class="n">17.17</td><td class="n">2.75</td></tr>
           </tbody>
         </table>
       </div>
@@ -749,10 +709,10 @@
         </ul>
       </div>
     </div>
-    <div class="footer"><span>واژه‌یاب</span><span>۱۱ / ۱۲</span></div>
+    <div class="footer"><span>واژه‌یاب</span><span>۱۰ / ۱۱</span></div>
   </section>
 
-  <!-- 12 -->
+  <!-- 11 -->
   <section class="slide">
     <div class="kicker">جمع‌بندی</div>
     <h2>چه ساختیم و چه چیزی یاد گرفتیم؟</h2>
@@ -762,15 +722,16 @@
         <ul>
           <li>درخت پیشوندی از صفر</li>
           <li>نرمال‌سازی فارسی</li>
-          <li> چهار نوع ویرایش</li>
-          <li>فاصله‌ی ۲ و جفت‌واژه</li>
+          <li>چهار نوع ویرایش</li>
+          <li>پیشنهاد فاصله‌ی ۲</li>
         </ul>
       </div>
       <div class="card">
         <h3>مهندسی</h3>
         <ul>
-          <li>۷۶ آزمون واحد</li>
+          <li>۷۰ آزمون واحد</li>
           <li>آزمون فشار ۱۰٬۰۰۰ واژه</li>
+          <li>کد اصلی در سه فایل</li>
           <li>CLI فارسی و انگلیسی</li>
           <li>گزارش، اسلاید و بنچمارک</li>
         </ul>
@@ -778,7 +739,7 @@
       <div class="card amber">
         <h3>ادامه‌ی کار</h3>
         <ul>
-          <li>Radix Tree فشرده</li>
+          <li>آزمایش روی پیکره‌های واقعی فارسی</li>
           <li>min-heap دست‌ساز برای top-k</li>
           <li>غلط‌یابی جمله‌ای</li>
           <li>رابط گرافیکی و IME</li>
@@ -791,7 +752,7 @@
     <p class="muted" style="margin-top:18px; font-size:16px">
       کد، آزمون‌ها و گزارش: مخزن پروژه — اجرای سریع: <code>python main.py --demo</code>
     </p>
-    <div class="footer"><span>واژه‌یاب</span><span>۱۲ / ۱۲</span></div>
+    <div class="footer"><span>واژه‌یاب</span><span>۱۱ / ۱۱</span></div>
   </section>
 
 </div>
@@ -799,7 +760,7 @@
 <div class="hint">کلیدهای ← → برای جابه‌جایی</div>
 <div class="controls">
   <button type="button" id="prev" aria-label="اسلاید قبلی">›</button>
-  <span class="counter" id="counter">۱ / ۱۲</span>
+  <span class="counter" id="counter">۱ / ۱۱</span>
   <button type="button" id="next" aria-label="اسلاید بعدی">‹</button>
 </div>
 

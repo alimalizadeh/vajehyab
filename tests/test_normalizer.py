@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import unittest
 
-from vajehyab.normalizer import iter_tokens, normalize_text, normalize_word, tokenize
-from vajehyab.utils import (
+from vajehyab.engine import (
     format_number,
+    iter_tokens,
+    normalize_word,
     parse_positive_int,
     to_ascii_digits,
     to_persian_digits,
@@ -45,13 +46,13 @@ class NormalizerTests(unittest.TestCase):
     def test_latin_lowercase(self) -> None:
         self.assertEqual(normalize_word("Hello"), "hello")
 
-    def test_tokenize(self) -> None:
+    def test_iter_tokens(self) -> None:
         self.assertEqual(
-            tokenize("سلام، دنیا! ۱۲۳"),
+            list(iter_tokens("سلام، دنیا! ۱۲۳")),
             ["سلام", "دنیا", "۱۲۳"],
         )
         self.assertEqual(
-            tokenize("می‌سازد و کتاب‌ها"),
+            list(iter_tokens("می‌سازد و کتاب‌ها")),
             ["میسازد", "و", "کتابها"],
         )
 
@@ -62,10 +63,6 @@ class NormalizerTests(unittest.TestCase):
         self.assertEqual(next(iterator), "سه")
         with self.assertRaises(StopIteration):
             next(iterator)
-
-    def test_normalize_text_keeps_structure(self) -> None:
-        result = normalize_text("كتاب‌ها، مي‌سازد!")
-        self.assertEqual(result, "کتابها، میسازد!")
 
 
 class DigitTests(unittest.TestCase):
